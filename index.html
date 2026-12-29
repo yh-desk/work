@@ -151,7 +151,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:0;max-width:
 /* 經營紀錄、基本資料 */
 .lg .qf{margin-top:0;border-bottom:1px solid var(--hair2);padding-bottom:20px}.ck2{border:0;box-shadow:inset 0 0 0 1px var(--edge);color:transparent}.box button.ib.ck2:not(.on){background:var(--canvas)}.ck2:hover{color:var(--mute)}.ck2.on{background:var(--ink)!important;color:#fff;box-shadow:none}.tk .ck2{width:32px;height:32px}.ck2 .ic{width:16px;height:16px}
 .tl{list-style:none;margin:0;padding:0}.tl li{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:12px;padding:12px 0;border-top:1px solid var(--hair)}.tl li:first-child{border-top:0}.tl time{color:var(--mute);font-size:14px;line-height:24px;font-variant-numeric:tabular-nums}.tl p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
-.ri{display:grid;grid-template-columns:max-content minmax(0,1fr);margin:0 0 12px}.ri dt,.ri dd{margin:0;padding:10px 0;border-bottom:1px solid var(--hair)}.ri dt{color:var(--mute);padding-right:24px}.ri dt:last-of-type,.ri dd:last-of-type{border-bottom:0}.ri dd{overflow-wrap:anywhere}
+.idr{display:flex;gap:8px}.idr input{flex:1;min-width:0}.idr input.hid{-webkit-text-security:disc}.idr+p{margin:8px 0 0}.idv{display:flex;flex-wrap:wrap;align-items:center;gap:0 16px;font-variant-numeric:tabular-nums}.idv button{margin-block:-8px}@media(max-width:767px){.idv>span{flex:1 0 100%}.idv{gap:0}.idv button{margin:0}.idv button:first-of-type{margin-left:-12px}}.ri{display:grid;grid-template-columns:max-content minmax(0,1fr);margin:0 0 12px}.ri dt,.ri dd{margin:0;padding:10px 0;border-bottom:1px solid var(--hair)}.ri dt{color:var(--mute);padding-right:24px}.ri dt:last-of-type,.ri dd:last-of-type{border-bottom:0}.ri dd{overflow-wrap:anywhere}
 
 /* 限動、貼文 */
 .split{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:start}.lf{background:var(--surface);border-radius:var(--r);padding:24px}.lf>h2:first-child{margin-top:0}.lf .btn{margin-bottom:12px}.lk{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center;margin-bottom:8px}.lk a{font-size:14px;font-weight:500;padding:6px 0}
@@ -462,6 +462,12 @@ const KEY=CF.key||'ins_desk_v1',blank=()=>({v:1,clients:[],products:[],set:{agen
 let db=blank(),STORE=KEY;
 // 編號的後八碼就是建立的時間
 const bornOf=x=>{const n=parseInt(String(x.id).slice(-8),36);return n>16e11&&n<4e12?n:0};
+// ── 身分證字號、居留證號碼。最後一碼是檢查碼，用算的就知道有沒有打錯
+const idN=s=>String(s||'').normalize('NFKC').toUpperCase().replace(/[^A-Z0-9]/g,'');
+const idOk=s=>{const m=/^([A-Z])([A-D1289])(\d{8})$/.exec(s);if(!m)return false;const v=x=>'ABCDEFGHJKLMNPQRSTUVXYWZIO'.indexOf(x)+10,a=v(m[1]),b=/\d/.test(m[2])?+m[2]:v(m[2])%10;return[Math.floor(a/10),a%10*9,b*8,...[...m[3]].map((d,i)=>d*Math.max(1,7-i))].reduce((x,y)=>x+y)%10===0};
+const idM=s=>s?s[0]+'••••••'+s.slice(-3):'',idG=s=>s.replace(/^(.)(\d{3}|.\d{2})(\d{3})(\d{3})$/,'$1 $2 $3 $4');
+// 打字時的提醒：檢查碼、是不是和別位客戶一樣
+const idSay=(v,id)=>{const s=idN(v);if(!s)return'';if(!idOk(s))return s.length<10?'還沒打完，一共 10 碼。':'檢查碼不對，請照證件再看一次。';const o=db.clients.find(c=>c.id!==id&&c.idno===s);return o?`和${o.name}的號碼一樣，請確認是不是同一個人。`:'檢查碼正確。'};
 const newC=o=>({id:uid(),name:'',gender:'',birth:'',phone:'',note:'',...o,policies:o.policies||[],cars:o.cars||[],trips:o.trips||[],logs:o.logs||[],todo:o.todo||[],tags:o.tags||[],goal:o.goal||{}});
 const isProp=p=>p.line?p.line==='產險':PROP.includes(p.company);
 const tItems=t=>(t.items||[]).map(i=>({name:i.name||i.product||'',amount:i.amount||'',premium:num(i.premium)})).filter(i=>i.name);
@@ -717,7 +723,7 @@ function sampleDB(){
   const B=blank();
   B.set={...B.set,company:'示範保險經紀',agent:'王業務',backup:T};
   B.clients=[
-    cl('王小明','男',md(1986,3),1,{family:'王家',tags:['好客人','已成交客人'],email:'ming@example.com',job:'軟體工程師',addr:'示範市範例路 1 號',source:'車友會認識',contact:'LINE',at:d(-3),note:'喜歡先看數字再談。晚上 8 點以後比較方便接電話。',goal:{life:'1000萬',ci:'200萬',cancer:'100萬',dis:'',ltc:''},
+    cl('王小明','男',md(1986,3),1,{idno:'A'+'123456789',family:'王家',tags:['好客人','已成交客人'],email:'ming@example.com',job:'軟體工程師',addr:'示範市範例路 1 號',source:'車友會認識',contact:'LINE',at:d(-3),note:'喜歡先看數字再談。晚上 8 點以後比較方便接電話。',goal:{life:'1000萬',ci:'200萬',cancer:'100萬',dis:'',ltc:''},
       policies:[po('SL-100231',at(12,-7),[it('主約','WL20','示範終身壽險','200 萬',52400,{life:'200萬'}),it('附約','HM3','示範住院醫療附約','計畫三',11800,{medDay:'2000',medSurg:'200000',medMisc:'300000'},{term:'至 80 歲'}),it('附約','AD1','示範傷害保險附約','300 萬',5400,{accDeath:'300萬',accDis:'300萬',accDay:'2000',accMisc:'50000'},{term:'至 75 歲'}),it('附約','WP1','示範豁免保費附約','',1260,{waive:''},{term:'繳費期間'}),it('附約','HM1','示範住院醫療附約','計畫一',5600,{medDay:'1000',medMisc:'100000'},{term:'至 80 歲',insured:'陳美玲',start:at(-200,-3)})]),
         po('SL-100877',at(-40,-4),[it('主約','CI1','示範重大傷病定期保險','100 萬',14200,{ci:'100萬'},{term:'至 85 歲'})])],
       cars:[car('EAB-1234','示範電動車','2021',d(26),[['強制汽車責任保險','依法定標準',1254],['第三人責任險（傷害）','每一人 300 萬／每一事故 600 萬',2316],['第三人責任險（財損）','每一事故 50 萬',1880],['超額責任險','1,000 萬',1420],['車體損失險丙式','58 萬',9230],['駕駛人傷害險','100 萬',1000]],{told:{60:d(-33)}})],
@@ -895,7 +901,7 @@ addEventListener('beforeunload',e=>{if(dirtyD()||dirtyS()){e.preventDefault();e.
 
 // ── 搜尋：客戶、保單、車牌、目的地、貼文、頁面
 function hits(q){q=q.trim().toLowerCase();if(!q)return[];const L=[],is=(...a)=>a.some(x=>String(x||'').toLowerCase().includes(q)),put=(k,t,s,p,id='',tab='')=>{if(L.length<40)L.push({k,t,s,p,id,tab})};
-  for(const c of db.clients)if(is(c.name,String(c.phone||'').replace(/\D/g,''),c.phone,c.family,c.email,...c.tags))put('clients',c.name,[c.phone,c.family,...c.tags].filter(Boolean).join('，'),'clients',c.id,'review');
+  const qi=idOk(idN(q))&&idN(q);for(const c of db.clients)if(qi&&c.idno===qi||is(c.name,String(c.phone||'').replace(/\D/g,''),c.phone,c.family,c.email,...c.tags))put('clients',c.name,[c.phone,c.family,...c.tags].filter(Boolean).join('，'),'clients',c.id,'review');
   for(const c of db.clients){for(const p of c.policies)if(is(p.no,p.place,...p.items.map(i=>i.product)))put(isProp(p)?'renew':'products',polName(p),[c.name,p.company,p.no].filter(Boolean).join('，'),'clients',c.id,'pol');
     for(const k of c.cars)if(is(k.plate,k.brand))put('renew',k.plate,[c.name,k.brand].filter(Boolean).join('，'),'clients',c.id,'car');
     for(const t of c.trips)if(is(t.dest))put('travel',t.dest,`${c.name}，${dz(t.go)}，${t.st}`,'clients',c.id,'trip')}
@@ -998,7 +1004,7 @@ const lastLog=c=>c.logs.map(l=>l.date).filter(Boolean).sort().at(-1)||'';
 function nextMap(){const M=new Map();for(const x of renewals(-1))if(x.d>=-60&&!M.has(x.c))M.set(x.c,{d:x.t.end,k:'renew',sub:`${x.k.plate}，已過期`,hot:true});
   for(const e of events(today(),addD(today(),400),['renew','pay','paid','trip','card','todo','bd']))if(!M.has(e.c))M.set(e.c,{...e,hot:days(e.d)<=7&&e.k==='renew'});return M}
 function listC(){const q=V.q.trim().toLowerCase(),M=nextMap(),A=db.clients.map((c,i)=>({c,i,x:lines2(c),s:summary(c),n:M.get(c)})),is={all:()=>1,life:({x})=>x.L.length,prop:({x})=>x.P.length||x.cars.length||x.trips,lo:o=>is.life(o)&&!is.prop(o),po:o=>is.prop(o)&&!is.life(o)};
-  let L=A.filter(is[V.cf]).filter(({c})=>!V.tg||c.tags.includes(V.tg)).filter(({s})=>!V.miss||!s.S[V.miss]?.has).filter(({c})=>!q||[c.name,c.phone,String(c.phone||'').replace(/\D/g,''),c.family,c.email,...c.tags,...c.policies.flatMap(p=>[p.no,...p.items.map(i=>i.product)]),...c.cars.map(k=>k.plate)].some(x=>String(x||'').toLowerCase().includes(q)));
+  let L=A.filter(is[V.cf]).filter(({c})=>!V.tg||c.tags.includes(V.tg)).filter(({s})=>!V.miss||!s.S[V.miss]?.has).filter(({c})=>!q||[c.name,idOk(idN(q))&&c.idno===idN(q)?q:'',c.phone,String(c.phone||'').replace(/\D/g,''),c.family,c.email,...c.tags,...c.policies.flatMap(p=>[p.no,...p.items.map(i=>i.product)]),...c.cars.map(k=>k.plate)].some(x=>String(x||'').toLowerCase().includes(q)));
   const by={next:(a,b)=>(a.n?.d||'9').localeCompare(b.n?.d||'9'),name:(a,b)=>a.c.name.localeCompare(b.c.name,'zh-Hant'),log:(a,b)=>lastLog(a.c).localeCompare(lastLog(b.c)),new:(a,b)=>bornOf(b.c)-bornOf(a.c)||a.i-b.i};
   return{A,is,L:[...L].sort(by[V.so])}}
 function rowsC(L){return L.map(({c,x,s,n})=>{const w=c.policies.filter(pend).length,pr=[...x.cars.map(k=>k.plate),...x.prop,x.trips?`旅行險 ${x.trips} 次`:''].filter(Boolean),l=lastLog(c);
@@ -1074,8 +1080,8 @@ function logT(c){const O=[...c.todo].filter(t=>!t.done).sort((a,b)=>(a.date||'9'
   <section class="box"><h2>聯絡紀錄</h2><form data-s="log" data-v="${c.id}" class="qf"><label>方式<select name="type">${opt(LOGT,'電話')}</select></label><label>日期<input type="date" name="date" value="${today()}" required></label><label class="w">談了什麼<textarea name="text" rows="2" required placeholder="例如：保費預算每月 3,000 元，想先看醫療"></textarea></label><button class="p">記下來</button></form>${G.length?`<ol class="tl">${G.map(l=>`<li><time datetime="${E(l.date)}">${dz(l.date)||'沒有日期'}</time><div><b>${E(l.type)}</b><p>${E(l.text)}</p></div><button class="l" data-a="logf" data-v="${l.id}">編輯</button></li>`).join('')}</ol>`:'<p class="m">還沒有紀錄。每次聯絡完記一句，下次打開就接得上。</p>'}</section></div>`}
 
 // ── 基本資料
-function info(c){const F=famOf(c).filter(x=>x!==c),R=[['稱謂',{男:'先生',女:'小姐'}[c.gender]||c.gender],['生日',okD(c.birth)?`${dz(c.birth)}（民國 ${roc(c.birth)}）`:''],['年齡',ageT(c)],['下次保險年齡增加',okD(c.birth)?dz(ageUp(c.birth)):''],['電話',c.phone],['Email',c.email],['職業',c.job],['地址',c.addr],['喜歡的聯絡方式',c.contact],['客戶來源',c.source],['家庭',c.family]];
-  return`<div class="two"><section class="box"><header class="sh1"><h2>基本資料</h2><button class="l" data-a="cform" data-v="${c.id}">編輯</button></header><dl class="ri">${R.map(([k,v])=>`<dt>${k}</dt><dd>${v?E(v):NO}</dd>`).join('')}</dl></section><div><section class="box"><header class="sh1"><h2>備註</h2></header><p class="pw">${E(c.note)||'<span class="m">沒有備註。</span>'}</p></section><section class="box"><header class="sh1"><h2>家人</h2></header>${F.length?`<ul class="td">${F.map(m=>`<li class="tk">${face(m.name)}<div class="tkb"><button class="nm" data-a="fam" data-v="${m.id}">${E(m.name)}</button><p class="m s">${[ageT(m),`${lines2(m).L.length} 張壽險`,`${summary(m).n}／${CATS.length} 項保障`].filter(Boolean).join('，')}</p></div></li>`).join('')}</ul>`:'<p class="m">編輯資料時，把「家庭」填成一樣的名稱，就會排在一起。</p>'}</section>${c.at?`<p class="m s">上次更新 ${dz(c.at.slice(0,10))}</p>`:''}</div></div>`}
+function info(c){const F=famOf(c).filter(x=>x!==c),R=[['稱謂',{男:'先生',女:'小姐'}[c.gender]||c.gender],['生日',okD(c.birth)?`${dz(c.birth)}（民國 ${roc(c.birth)}）`:''],['年齡',ageT(c)],['下次保險年齡增加',okD(c.birth)?dz(ageUp(c.birth)):''],['身分證字號',c.idno,1],['電話',c.phone],['Email',c.email],['職業',c.job],['地址',c.addr],['喜歡的聯絡方式',c.contact],['客戶來源',c.source],['家庭',c.family]];
+  return`<div class="two"><section class="box"><header class="sh1"><h2>基本資料</h2><button class="l" data-a="cform" data-v="${c.id}">編輯</button></header><dl class="ri">${R.map(([k,v,h])=>`<dt>${k}</dt><dd>${!v?NO:h?`<span class="idv"><span id="idv">${idM(E(v))}</span><button class="l" data-a="idv" data-v="${c.id}">顯示</button><button class="l" data-a="idc" data-v="${c.id}">複製</button></span>`:E(v)}</dd>`).join('')}</dl></section><div><section class="box"><header class="sh1"><h2>備註</h2></header><p class="pw">${E(c.note)||'<span class="m">沒有備註。</span>'}</p></section><section class="box"><header class="sh1"><h2>家人</h2></header>${F.length?`<ul class="td">${F.map(m=>`<li class="tk">${face(m.name)}<div class="tkb"><button class="nm" data-a="fam" data-v="${m.id}">${E(m.name)}</button><p class="m s">${[ageT(m),`${lines2(m).L.length} 張壽險`,`${summary(m).n}／${CATS.length} 項保障`].filter(Boolean).join('，')}</p></div></li>`).join('')}</ul>`:'<p class="m">編輯資料時，把「家庭」填成一樣的名稱，就會排在一起。</p>'}</section>${c.at?`<p class="m s">上次更新 ${dz(c.at.slice(0,10))}</p>`:''}</div></div>`}
 
 // ── 給客人看：左右滑的投影片，手機平板可以直接滑
 function slides(c){const s=summary(c),G=goalL(c,s),P=premYears(c),x=lines2(c),L=x.L.filter(live),S=[];
@@ -1090,7 +1096,7 @@ const CWAY=['','電話','LINE','Email','面訪','簡訊'];
 const ftH=(t='儲存',left='')=>`<div class="ft">${left}<span class="e" id="fe" role="alert"></span><button type="button" data-a="x">取消</button><button class="p">${t}</button></div>`;
 const chk=(name,L,on)=>`<div class="cks">${L.map(x=>`<label><input type="checkbox" name="${name}" value="${E(x)}" ${on.includes(x)?'checked':''}><span>${E(x)}</span></label>`).join('')}</div>`;
 function cform(c={}){const t=c.tags||[],own=t.filter(x=>!TAGS.includes(x)),more=['email','job','addr','source','contact','family'].some(k=>c[k]);
-  openD(`<form data-s="client" data-v="${c.id||''}"><h1>${c.id?'編輯客戶':'新增客戶'}</h1><div class="g"><label>姓名<input name="name" required autocomplete="off" value="${E(c.name)}"></label><label>稱謂<select name="gender">${optV([['',''],['男','先生'],['女','小姐'],['其他','其他']],c.gender)}</select></label><label>生日<input type="date" name="birth" value="${E(c.birth)}"></label><label>電話<input name="phone" type="tel" autocomplete="off" value="${E(c.phone)}"></label></div>
+  openD(`<form data-s="client" data-v="${c.id||''}"><h1>${c.id?'編輯客戶':'新增客戶'}</h1><div class="g"><label>姓名<input name="name" required autocomplete="off" value="${E(c.name)}"></label><label>稱謂<select name="gender">${optV([['',''],['男','先生'],['女','小姐'],['其他','其他']],c.gender)}</select></label><label>生日<input type="date" name="birth" value="${E(c.birth)}"></label><label>電話<input name="phone" type="tel" autocomplete="off" value="${E(c.phone)}"></label><div class="w"><label for="idno">身分證或居留證字號</label><div class="idr"><input id="idno" name="idno" data-id="${c.id||''}" class="${c.idno?'hid':''}" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16" aria-describedby="idh" value="${E(c.idno)}"><button type="button" data-a="idt" aria-controls="idno">${c.idno?'顯示':'遮住'}</button></div><p class="m s" id="idh" role="status">${c.idno?'平常遮住，按「顯示」再核對。':'核對證件用，可以先不填。'}</p></div></div>
   <fieldset><legend>分類</legend>${chk('tag',TAGS,t)}</fieldset><div class="g"><label class="w">其他分類（用頓號分開）<input name="own" value="${E(own.join('、'))}" placeholder="例如：車友會、同事"></label><label class="w">備註<textarea name="note" rows="3">${E(c.note)}</textarea></label></div>
   <details class="nt" ${more?'open':''}><summary>更多資料：家庭、Email、職業、地址、來源</summary><div class="g"><label>家庭（家人填一樣的名稱）<input name="family" list="fams" autocomplete="off" value="${E(c.family)}" placeholder="例如：王家"></label><label>Email<input name="email" type="email" autocomplete="off" spellcheck="false" value="${E(c.email)}"></label><label>職業<input name="job" value="${E(c.job)}"></label><label>喜歡的聯絡方式<select name="contact">${opt([...new Set([...CWAY,c.contact||''])],c.contact||'')}</select></label><label>客戶來源<input name="source" value="${E(c.source)}" placeholder="例如：朋友介紹"></label><label class="w">地址<input name="addr" autocomplete="off" value="${E(c.addr)}"></label></div></details>
   ${ftH('儲存',c.id?`<button type="button" class="l d" data-a="cdel" data-v="${c.id}">刪除客戶</button>`:'')}</form>`)}
@@ -1203,7 +1209,7 @@ const rosterF=()=>openD(`<form data-s="tpaste"><h1>貼上名單</h1><p class="m"
 function previewRoster(R){const m=mapRows(R);if(!m.rows.length)throw Error('名單裡沒有客人。');const sim=m.rows.filter(o=>findSame(o,db.clients)).length;V.roster=m.rows;const f=k=>m.rows.filter(o=>o[k]).length;openD(`<div class="in"><h1>匯入 ${m.rows.length} 位客人</h1><p>讀到的欄位：${E(m.cols.join('、'))}。其他欄位（例如身分證字號）不會匯入。</p><p>其中 ${sim} 位已經在客戶裡，會合併；已辦旅行卡 ${m.rows.filter(o=>o.card==='已辦').length} 位，有行程 ${f('go')} 位。</p>${m.bad.length?`<div class="warn s">${m.bad.slice(0,8).map(E).join('<br>')}${m.bad.length>8?`<br>還有 ${m.bad.length-8} 筆`:''}</div>`:''}<div class="tx"><table class="s rp"><thead><tr><th>姓名</th><th>電話</th><th>旅行卡</th><th>目的地</th><th>出發</th><th>回程</th></tr></thead><tbody>${m.rows.slice(0,6).map(o=>`<tr><td class="n"><b>${E(o.name)}</b></td><td data-l="電話">${E(o.phone)}</td><td data-l="旅行卡">${E(o.card||'未確認')}</td><td data-l="目的地">${E(o.dest)}</td><td data-l="出發">${dz(o.go)}</td><td data-l="回程">${dz(o.back)}</td></tr>`).join('')}</tbody></table></div>${m.rows.length>6?`<p class="m s">只列出前 6 位。</p>`:''}<div class="ft"><button data-a="x">取消</button><button class="p" data-a="rimp">匯入</button></div></div>`);D.hold=true}
 
 // ── 匯入客戶名單：Excel 或貼上。有「姓名」就行；認得的欄位才讀，已經有的客戶只補空的欄位
-const CMAP=[['name','姓名',/^(客戶|要保人|被保險人|被保人|會員)?(姓名|名字|名稱)|^客戶$|^name$/i],['gender','性別',/性別|稱謂/],['birth','生日',/生日|出生(?!地)/],['phone','電話',/手機|行動|電話/],['email','Email',/e-?mail|電子郵件|電郵|信箱/i],['job','職業',/職業|工作(?!電話|地)/],['addr','地址',/地址|住址/],['family','家庭',/家庭(?!電話|地址|住址)|家戶|家族/],['tags','分類',/分類|標籤|等級/],['source','來源',/來源|介紹人/],['contact','聯絡方式',/聯[絡繫]方式/],['note','備註',/備註|註記|說明$/]];
+const CMAP=[['name','姓名',/^(客戶|要保人|被保險人|被保人|會員)?(姓名|名字|名稱)|^客戶$|^name$/i],['gender','性別',/性別|稱謂/],['birth','生日',/生日|出生(?!地)/],['phone','電話',/手機|行動|電話/],['idno','身分證字號',/身[分份]證|居留證/],['email','Email',/e-?mail|電子郵件|電郵|信箱/i],['job','職業',/職業|工作(?!電話|地)/],['addr','地址',/地址|住址/],['family','家庭',/家庭(?!電話|地址|住址)|家戶|家族/],['tags','分類',/分類|標籤|等級/],['source','來源',/來源|介紹人/],['contact','聯絡方式',/聯[絡繫]方式/],['note','備註',/備註|註記|說明$/]];
 const PF=CMAP.map(m=>m[0]).filter(k=>k!=='name'&&k!=='tags');
 function readClients(R){
   const hit=(x,c)=>x.test(h0(c))&&h0(c).length<16;let hi=-1,best=0;
@@ -1214,9 +1220,10 @@ function readClients(R){
   for(const[k,,x]of CMAP){let i=k==='phone'?H.findIndex(c=>hit(/手機|行動/,c)):-1;if(i<0)i=H.findIndex((c,j)=>!used.has(j)&&hit(x,c));if(i>=0){ix[k]=i;used.add(i)}}
   const skip=H.filter((c,j)=>h0(c)&&!used.has(j)).map(h0);
   R.slice(hi+1).forEach((r,n)=>{const g=k=>ix[k]==null?'':String(r[ix[k]]??'').trim(),name=g('name');if(!name||name.length>30)return;
-    const o={name,phone:g('phone').replace(/^(9\d{8})$/,'0$1'),birth:anyDate(g('birth')),gender:/^(男|先生|m)/i.test(g('gender'))?'男':/^(女|小姐|太太|f)/i.test(g('gender'))?'女':'',email:/@/.test(g('email'))?g('email'):'',job:g('job'),addr:g('addr'),family:g('family'),source:g('source'),contact:'',note:g('note'),tags:[...new Set(g('tags').split(/[、,，;；/]/).map(x=>x.trim()).filter(Boolean))]};
+    const o={name,phone:g('phone').replace(/^(9\d{8})$/,'0$1'),birth:anyDate(g('birth')),idno:idOk(idN(g('idno')))?idN(g('idno')):'',gender:/^(男|先生|m)/i.test(g('gender'))?'男':/^(女|小姐|太太|f)/i.test(g('gender'))?'女':'',email:/@/.test(g('email'))?g('email'):'',job:g('job'),addr:g('addr'),family:g('family'),source:g('source'),contact:'',note:g('note'),tags:[...new Set(g('tags').split(/[、,，;；/]/).map(x=>x.trim()).filter(Boolean))]};
     const w=g('contact');if(w){const m=CWAY.find(x=>x&&w.toLowerCase().includes(x.toLowerCase()));if(m)o.contact=m;else if(!o.phone&&/\d{8}/.test(w.replace(/\D/g,'')))o.phone=w}
     if(g('birth')&&!o.birth)bad.push(`第 ${hi+n+2} 列 ${name}：生日「${g('birth').slice(0,12)}」看不懂，先留空`);
+    if(g('idno')&&!o.idno)bad.push(`第 ${hi+n+2} 列 ${name}：身分證字號的檢查碼不對，先留空`);
     if(g('email')&&!o.email)bad.push(`第 ${hi+n+2} 列 ${name}：Email「${g('email').slice(0,20)}」不完整，先留空`);
     out.push(o)});
   return{rows:out,bad,skip,cols:CMAP.filter(m=>ix[m[0]]!=null).map(m=>m[1])}}
@@ -1257,7 +1264,7 @@ const nPol=()=>db.clients.reduce((a,c)=>a+c.policies.length+c.cars.length,0);
 PAGES.backup=()=>{const b=db.set.backup,n=needBk();setTimeout(drawOld);
   return`<div class="top"><h1>備份與設定</h1></div><div class="two st2"><div>
   ${syTop()?syBox():''}  ${CF.page?`<section class="box mvb"><h2>搬到 App</h2><p>登入 Claude 就會自動同步，電腦、手機、平板看到的是同一份，還可以裝在電腦上。</p><div class="gp"><button data-a="mv" ${isS()?'disabled':''}>搬到 App</button><a class="btn2" href="${CF.page}" target="_blank" rel="noopener">打開 App</a></div></section>`:''}${CF.drive&&(!CF.web||DV.can())?DV.box():''}
-  <section class="box"><h2>備份</h2><p>${n?`<b class="due a">${+today().slice(5,7)} 月還沒備份。</b>`:''}現在有 ${db.clients.length} 位客戶、${nPol()} 件保單和車輛。${b?`上次備份 ${dz(b)}。`:'還沒有備份過。'}</p><div class="gp"><button class="p" data-a="bk">${ic('down')}下載備份檔</button><button data-a="bkc">複製備份文字</button></div><p class="m s">備份檔有客戶個資，請存在只有你能打開的地方，不要傳到群組。</p>
+  <section class="box"><h2>備份</h2><p>${n?`<b class="due a">${+today().slice(5,7)} 月還沒備份。</b>`:''}現在有 ${db.clients.length} 位客戶、${nPol()} 件保單和車輛。${b?`上次備份 ${dz(b)}。`:'還沒有備份過。'}</p><div class="gp"><button class="p" data-a="bk">${ic('down')}下載備份檔</button><button data-a="bkc">複製備份文字</button></div><p class="m s">備份檔有客戶個資，包括身分證字號，請存在只有你能打開的地方，不要傳到群組。</p>
     <h2>用備份還原</h2><div class="gp"><label class="file">選備份檔<input type="file" accept=".json,application/json" data-f="restore"></label><button data-a="bkp" data-v="restore">貼上備份文字</button></div><p class="m s">會取代現在的資料。還原前會先自動留一份，不滿意可以退回。</p></section>
   ${syTop()?'':syBox()}<section class="box"><h2>自動留的舊版本</h2><p class="m s">${CLOUD?'每天第一次修改前留一份，留 7 天。還原、匯入、刪除客戶之前也會各留一份。存在雲端，哪台裝置都看得到；但是刪掉這個頁面就會一起不見，重要的時候還是要下載備份檔。':'每天第一次打開時留一份，留 14 天。還原、匯入、刪除客戶之前也會各留一份。只存在這台裝置，不能代替備份檔。'}</p><div id="old"><p class="m">讀取中…</p></div></section></div><div>
   ${CF.lock?LIC.box():''}<section class="box"><h2>設定</h2><form data-s="set"><div class="g"><label>公司名稱<input name="company" autocomplete="off" value="${E(db.set.company)}"></label><label>你的名字<input name="agent" autocomplete="off" value="${E(db.set.agent)}"></label><label class="w">續保提醒，到期前幾天（用逗號分開）<input name="days" value="${db.set.days.join(', ')}"></label><label>繳費提醒，幾天前<input name="pay" type="number" min="1" max="60" value="${db.set.pay}"></label><label>生日提醒，幾天前<input name="bd" type="number" min="0" max="60" value="${db.set.bd}"></label></div><p class="m s">公司名稱和名字會放在訊息結尾和 PDF 上。</p><div class="ft"><span class="e" role="alert"></span><button class="p">儲存設定</button></div></form></section>
@@ -1327,6 +1334,10 @@ const B={
   ciadd(){$('#cis').insertAdjacentHTML('beforeend',ciH({}));$('#cis').lastElementChild.querySelector('input').focus()},cidel:(v,b)=>b.closest('.ci').remove(),
   paste:()=>openD(`<form data-s="paste"><h1>貼上車險要保書的文字</h1><textarea name="t" rows="12" required aria-label="要保書文字" placeholder="從 PDF 或網頁複製整頁文字，貼在這裡"></textarea>${ftH('讀取',isS()?'<button type="button" data-a="demoT" data-v="car">放入範例</button>':'')}</form>`),
   // 連結本身會打開保發中心，這裡只先幫忙複製商品名稱
+  // 身分證字號：看完 30 秒自動遮回去
+  idv(v,b){const c=cOf(v),s=$('#idv'),on=b.textContent==='顯示';clearTimeout(B.idT);s.textContent=on?idG(c.idno):idM(c.idno);b.textContent=on?'遮住':'顯示';if(on)B.idT=setTimeout(()=>{if(s.isConnected&&b.textContent==='遮住'){s.textContent=idM(c.idno);b.textContent='顯示'}},3e4)},
+  async idc(v){toast(await clip(cOf(v).idno)?'已複製身分證字號':'複製不了，請按「顯示」自己抄')},
+  idt(v,b){const i=$('#idno'),h=i.classList.toggle('hid');b.textContent=h?'顯示':'遮住';i.focus()},
   async tii(v,b){const n=b.closest('.it')?.querySelector('[data-k=product]').value.trim();if(n)try{await navigator.clipboard.writeText(n);toast('已複製商品名稱，貼到「關鍵字查詢」')}catch{}},
   vform(v,b){const{p}=findP(v);vform(p,p.vals?.find(x=>x.id===b.dataset.n))},
   vdel(v,b){const{p}=findP(v);mark('已刪除這筆價值金',()=>p.vals=p.vals.filter(x=>x.id!==b.dataset.n))},
@@ -1393,7 +1404,7 @@ document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement
 
 // ── 打字和選擇。注音還沒選字時不重畫，才不會打到一半被打斷
 const typeQ=t=>{V.q=t.value;const p=t.selectionStart;render();const q=$('#q');q.focus();q.setSelectionRange(p,p)};
-document.addEventListener('input',e=>{const t=e.target;if(t.id==='fq')drawHits(t.value);else if(t.id==='q'&&!e.isComposing)typeQ(t)});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='fq')drawHits(t.value);else if(t.id==='idno')$('#idh').textContent=idSay(t.value,t.dataset.id);else if(t.id==='q'&&!e.isComposing)typeQ(t)});
 document.addEventListener('compositionend',e=>{if(e.target.id==='q')typeQ(e.target)});
 // Excel 直接存的 CSV 常常是 Big5，先當 UTF-8 讀，讀不了再換
 const txtOf=async f=>{const b=await f.arrayBuffer();try{return new TextDecoder('utf-8',{fatal:true}).decode(b)}catch{return new TextDecoder('big5').decode(b)}};
@@ -1418,7 +1429,7 @@ const err=(f,m)=>{const e=$('.e',f);if(e)e.textContent=m;else say(m);return fals
 const newEnd=(t,e)=>{if((t.end||'')===(e||''))return;delete t.told;if(e>(t.end||''))delete t.closed;if(!t.end||Math.abs(days(e)-days(t.end))>180)delete t.quote};
 const badT=x=>x instanceof SyntaxError?'這段文字不完整，請整段重新複製。':x.message;
 const SUB={
-  client(f,o){const{own,tag,...r}=o,tags=[...new Set([...new FormData(f).getAll('tag'),...own.split(/[、,，]/).map(x=>x.trim()).filter(Boolean)])],c=cOf(f.dataset.v);if(c){if(r.name!==c.name)for(const x of db.clients)if(x===c||c.family&&x.family===c.family)for(const p of x.policies){if(p.holder===c.name)p.holder=r.name;for(const i of p.items)if(i.insured===c.name)i.insured=r.name}Object.assign(c,r,{tags});touch(c)}else{const n=newC({...r,tags});touch(n);db.clients.unshift(n);Object.assign(V,{page:'clients',id:n.id,tab:'pol',q:''})}},
+  client(f,o){const{own,tag,...r}=o;r.idno=idN(r.idno);if(r.idno&&!idOk(r.idno)){const i=$('#idno');i.classList.remove('hid');i.focus();return err(f,'身分證字號的檢查碼不對，請照證件再看一次。')}const tags=[...new Set([...new FormData(f).getAll('tag'),...own.split(/[、,，]/).map(x=>x.trim()).filter(Boolean)])],c=cOf(f.dataset.v);if(c){if(r.name!==c.name)for(const x of db.clients)if(x===c||c.family&&x.family===c.family)for(const p of x.policies){if(p.holder===c.name)p.holder=r.name;for(const i of p.items)if(i.insured===c.name)i.insured=r.name}Object.assign(c,r,{tags});touch(c)}else{const n=newC({...r,tags});touch(n);db.clients.unshift(n);Object.assign(V,{page:'clients',id:n.id,tab:'pol',q:''})}},
   policy(f,o){const items=$$('[data-i]',f).map(el=>{const g=k=>$(`[data-k=${k}]`,el).value.trim(),cover={};$$('[data-c]:checked',el).forEach(x=>cover[x.dataset.c]=$(`[data-n=${x.dataset.c}]`,el).value.trim());$$('[data-n*="."]',el).forEach(x=>{const k=x.dataset.n.split('.')[0];if(x.value.trim()&&k in cover)cover[x.dataset.n]=x.value.trim()});return{role:g('role'),product:g('product'),amount:g('amount'),premium:g('premium'),code:g('code'),insured:g('insured'),...(g('start')&&g('start')!==o.start?{start:g('start')}:{}),payEnd:g('payEnd'),term:g('term'),...(g('doc')?{doc:g('doc')}:{}),...(!$('.phc',el).hidden&&!$('[data-ok]',el).checked?{ask:1}:{}),ben:g('ben'),cover,other:g('other').split(/[、,，]/).map(x=>x.trim()).filter(Boolean)}}).filter(i=>i.product||Object.keys(i.cover).length);
     if(!items.length)return err(f,'至少要填一個項目。');if(o.line==='產險'&&o.end&&o.start&&o.end<=o.start)return err(f,'到期日要晚於始期。');
     const h=f.dataset.v&&findP(f.dataset.v);
@@ -1621,7 +1632,7 @@ const SY={URL:'https://agent.yungshiu.com/',HOST:['agent.yungshiu.com'],SITE:'�
   tidy(o){const W=(x,d=0)=>typeof x==='string'?x.slice(0,300):typeof x==='number'||typeof x==='boolean'?x:d>6||!x||typeof x!=='object'?'':Array.isArray(x)?x.slice(0,3e4).map(y=>W(y,d+1)):Object.fromEntries(Object.entries(x).filter(([k])=>k!=='__proto__').slice(0,40).map(([k,v])=>[k,W(v,d+1)]));
     if(o?.v!==1||![o.C,o.L,o.P].every(Array.isArray))throw Error('這份資料的格式和這一版工作台對不上，請重新做一次書籤，再抓一次。');
     const x=W(o);for(const k of['C','L','P'])x[k]=x[k].filter(r=>r&&typeof r==='object');for(const r of[...x.L,...x.P])if(r.items&&!Array.isArray(r.items))delete r.items;for(const k of['want','got'])if(!x[k]||typeof x[k]!=='object')x[k]={};return x},
-  ask:()=>`您好，想請教客戶資料的使用規定。\n\n我想把自己名下客戶的資料，整理到自己用的客戶管理工具，用來提醒續保和繳費，還有跟客戶一起看保障。\n\n會放進去的：姓名、稱謂、生日、電話、地址、保單號碼、商品、保額、保費、日期、保單狀況。\n不會放的：身分證字號、匯款帳號、受益人、佣金。\n放在哪裡：${CLOUD?'我自己的 Claude 帳號（Anthropic 的雲端，可能在國外處理），只有我登入才看得到':`我自己${CF.web?'裝置':'電腦'}的瀏覽器${CF.drive?'，備份檔放在我自己的雲端硬碟':''}`}。\n怎麼拿：我自己登入${SY.SITE}，用一個小程式自動翻頁，只讀保戶總表、壽險和產險保單查詢，不會改任何資料。\n\n想請問：\n1. 公司同不同意這樣用？要填哪一張申請單或同意書？\n2. 客戶簽過的個資同意書，有沒有包含這種用途？需要另外請客戶同意嗎？\n3. 這三頁能不能開放「匯出 Excel」？這樣就不用另外抓，也比較不會影響系統。\n\n謝謝。${signOf()}`
+  ask:()=>`您好，想請教客戶資料的使用規定。\n\n我想把自己名下客戶的資料，整理到自己用的客戶管理工具，用來提醒續保和繳費，還有跟客戶一起看保障。\n\n會放進去的：姓名、稱謂、生日、電話、地址、身分證字號（我自己填，核對證件用）、保單號碼、商品、保額、保費、日期、保單狀況。\n不會放的：匯款帳號、受益人、佣金。\n放在哪裡：${CLOUD?'我自己的 Claude 帳號（Anthropic 的雲端，可能在國外處理），只有我登入才看得到':`我自己${CF.web?'裝置':'電腦'}的瀏覽器${CF.drive?'，備份檔放在我自己的雲端硬碟':''}`}。\n怎麼拿：我自己登入${SY.SITE}，用一個小程式自動翻頁，只讀保戶總表、壽險和產險保單查詢，不會帶走身分證字號，也不會改任何資料。\n\n想請問：\n1. 公司同不同意這樣用？要填哪一張申請單或同意書？\n2. 客戶簽過的個資同意書，有沒有包含這種用途？需要另外請客戶同意嗎？\n3. 這三頁能不能開放「匯出 Excel」？這樣就不用另外抓，也比較不會影響系統。\n\n謝謝。${signOf()}`
 };
 
 // ── 後台的寫法換成工作台的寫法。先比對到的先用；不認得的不猜，列出來給人看
@@ -1944,7 +1955,7 @@ const GD=[
   ['sync','從公司後台更新','把永旭業務專區裡自己名下的客戶、壽險和產險一次帶過來，只讀不改。先設定一次，之後按一下書籤就好。',()=>{at0({page:'clients'});syncF()}],
   ['syv','看過再更新','後台多了什麼、改了什麼先列出來，按「更新」才會寫進去，不滿意可以復原。',()=>{at0({page:'clients'});syncView(SY.tidy(sampleSync()))}],
   ['cov','一次確認保障','抓進來的新保單先照商品名稱猜，對過條款再打勾，才會算進圓餅圖。同一個商品確認一次就好。',()=>{at0({page:'clients'});covF()}],
-  ['info','基本資料','年齡和保險年齡會自動算，也看得到下次保險年齡增加的日子。',inC('王小明','info')],
+  ['info','基本資料','年齡和保險年齡會自動算，也看得到下次保險年齡增加的日子。身分證字號平常遮住，按「顯示」才看得到，30 秒後自動遮回去。',inC('王小明','info')],
   ['fam','家人一起看','同一個家庭可以直接切換，不用回名單找。',inC('王小明','review','.fm')],
   ['log','待辦和聯絡紀錄',(CF.crm?'舊 CRM 的「待規劃」和「互動紀錄」。':'要追蹤的事和每次聯絡都記在這裡。')+'待辦日期到了，會出現在「今天」。',inC('王小明','log')]]],
  ['保障檢視',[
@@ -2124,11 +2135,11 @@ const LIC={raw:null,k:null,bad:'',CP:KEY+'_lic',
     if(CF.web){const w=LIC.web();if(w!=null)return w}
     if(LIC.k&&!LIC.ok())return`<div class="top"><h1>金鑰到期了</h1></div><div class="two gt2">${LIC.form('換一把新的金鑰',`<p>「${E(LIC.k.n)}」的金鑰用到 ${dz(LIC.k.e)}。客戶資料都還在，跟給你工作台的人拿新的金鑰，貼上就能繼續用。</p>`,'繼續使用')}<section class="box"><h2>先把資料帶走</h2><p>不想繼續用的話，可以下載備份檔，或匯出客戶名單。</p><div class="gp"><button data-a="bk">${ic('down')}下載備份檔</button><button data-a="ccsvall">匯出客戶名單</button></div></section></div>`;
     if(LIC.raw&&!LIC.k&&!LIC.bad)return'<div></div>';
-    return`<div class="top"><h1>貼上金鑰，開始使用</h1></div><div class="two gt2">${LIC.form('你的金鑰',LIC.bad?`<p><b>${E(LIC.bad)}</b></p>`:'<p>把收到的整段訊息貼上就好，不用自己挑出金鑰。貼一次就會記住。</p>')}<section class="box">${CLOUD?`<h2>還沒有金鑰</h2><p>按「請他放行」，把複製好的訊息傳給分享這個工作台的人。他放行以後，會傳金鑰給你。</p><div class="gp"><button data-a="cdcopy">請他放行</button></div><p class="m s">你的代碼是 ${LIC.cd()}，只有你的帳號是這一組。</p>`:''}<h2>資料放在哪裡</h2><p>${CLOUD?'存在你自己的 Claude 帳號裡，電腦、手機、平板登入同一個 Claude，看到的是同一份。給你工作台的人看不到你的客戶。':WHERE+'給你這個檔案的人也看不到。'}</p><h2>開始之前先確認</h2><p>客戶的姓名、電話和保單是個資。請先確認公司准許${CLOUD?'把客戶資料放在外部雲端':'把客戶資料放在這台電腦'}。</p></section></div>`},
+    return`<div class="top"><h1>貼上金鑰，開始使用</h1></div><div class="two gt2">${LIC.form('你的金鑰',LIC.bad?`<p><b>${E(LIC.bad)}</b></p>`:'<p>把收到的整段訊息貼上就好，不用自己挑出金鑰。貼一次就會記住。</p>')}<section class="box">${CLOUD?`<h2>還沒有金鑰</h2><p>按「請他放行」，把複製好的訊息傳給分享這個工作台的人。他放行以後，會傳金鑰給你。</p><div class="gp"><button data-a="cdcopy">請他放行</button></div><p class="m s">你的代碼是 ${LIC.cd()}，只有你的帳號是這一組。</p>`:''}<h2>資料放在哪裡</h2><p>${CLOUD?'存在你自己的 Claude 帳號裡，電腦、手機、平板登入同一個 Claude，看到的是同一份。給你工作台的人看不到你的客戶。':WHERE+'給你這個檔案的人也看不到。'}</p><h2>開始之前先確認</h2><p>客戶的姓名、電話、身分證字號和保單是個資。請先確認公司准許${CLOUD?'把客戶資料放在外部雲端':'把客戶資料放在這台電腦'}。</p></section></div>`},
   // ── 網頁版的申請。asked：申請過的名字和日期；carry：iPhone 用 Safari 點開放行連結，要帶回主畫面用的金鑰
   carry:'',asked(){try{const x=JSON.parse(LS.get(LIC.ASK)||'null');return x&&typeof x.n==='string'?x:null}catch{return null}},
   msg:n=>`請幫我放行「業務工作台」。\n名字：${n}\n我的代碼：${LIC.cd()}\n\n點這裡放行：\n${KX.out(CF.boss,KX.req(LIC.me(),n))}`,
-  safe:()=>`<section class="box"><h2>資料放在哪裡</h2><p>${WHERE}邀請你的人也看不到。${DV.can()?'開始用以後，可以在「備份與設定」設定自動存到你的 Google 雲端硬碟或 OneDrive。':'每個月會提醒你下載備份。'}</p><h2>開始之前先確認</h2><p>客戶的姓名、電話和保單是個資。請先確認公司准許把客戶資料放在${TOUCH.matches?'這台裝置':'這台電腦'}。</p></section>`,
+  safe:()=>`<section class="box"><h2>資料放在哪裡</h2><p>${WHERE}邀請你的人也看不到。${DV.can()?'開始用以後，可以在「備份與設定」設定自動存到你的 Google 雲端硬碟或 OneDrive。':'每個月會提醒你下載備份。'}</p><h2>開始之前先確認</h2><p>客戶的姓名、電話、身分證字號和保單是個資。請先確認公司准許把客戶資料放在${TOUCH.matches?'這台裝置':'這台電腦'}。</p></section>`,
   paste:(t,p)=>`<form data-s="lic"><h2>${t}</h2><p>${p}</p><label class="ot">金鑰<textarea name="t" rows="3" required spellcheck="false" autocomplete="off" placeholder="整段訊息貼上也可以"></textarea></label><div class="ft"><span class="e" role="alert"></span><button>開始使用</button></div></form>`,
   web(){const S='<button type="button" data-a="sample">先看範例</button>',end=LIC.k&&!LIC.ok(),a=LIC.asked(),pg=(h,x)=>`<div class="top"><h1>${h}</h1></div><div class="two gt2">${x}${end?`<section class="box"><h2>先把資料帶走</h2><p>不想繼續用的話，可以下載備份檔，或匯出客戶名單。</p><div class="gp"><button data-a="bk">${ic('down')}下載備份檔</button><button data-a="ccsvall">匯出客戶名單</button></div></section>`:LIC.safe()}</div>`;
     if(LIC.raw&&!LIC.k&&!LIC.bad)return null;
