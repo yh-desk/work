@@ -155,7 +155,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:0;max-width:
 
 /* 限動、貼文 */
 .split{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:start}.lf{background:var(--surface);border-radius:var(--r);padding:24px}.lf>h2:first-child{margin-top:0}.lf .btn{margin-bottom:12px}.lk{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center;margin-bottom:8px}.lk a{font-size:14px;font-weight:500;padding:6px 0}
-.sy{display:grid;grid-template-columns:auto auto;gap:12px;padding:16px;margin:0}.sy figcaption{grid-column:1/-1;font-size:14px;line-height:20px}.sy .ph{width:min(23vw,calc((100dvh - var(--sb) - var(--rv) - 190px)*.5625));border-radius:8px}.sy .ph.no{grid-column:1/-1;width:100%}
+.sy{display:grid;grid-template-columns:auto auto;gap:12px;padding:16px;margin:0}.sy figcaption{grid-column:1/-1;font-size:14px;line-height:20px}.sy .ph{width:min(23vw,calc((100dvh - var(--sb) - var(--rv) - 190px)*.5625));border-radius:8px}.sy.one{grid-template-columns:minmax(0,1fr);justify-items:center}.sy.one figcaption{justify-self:start}.sy.one .ph{width:min(100%,360px,max(240px,calc((100dvh - var(--sb) - var(--rv) - 190px)*.5625)))}.stt{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 20px;margin:0 0 24px}.stt dt{font-weight:700;font-variant-numeric:tabular-nums}.stt dd{margin:0}.sy .ph.no{grid-column:1/-1;width:100%}
 .pp{grid-template-columns:minmax(300px,360px) minmax(0,1fr)}.pp .ls button{display:grid;grid-template-columns:76px minmax(0,1fr);gap:4px 10px;align-items:baseline;justify-content:stretch}.dt{font-size:14px;line-height:20px;color:var(--mute);font-variant-numeric:tabular-nums}.ls .on .tt{font-weight:500}.ps{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:14px;line-height:20px;font-weight:400}.ps::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--edge)}.ps.s1::before{background:#8d867e}.ps.s2::before,.ps.s3::before{background:var(--ink)}
 .pd .sh1{margin:24px 0 12px}.pd .sh1:first-of-type{margin-top:0;align-items:flex-start}.pd .sh1:first-of-type h2{font-size:24px;line-height:32px;letter-spacing:-.01em;max-width:26em}.im{display:flex;gap:12px;overflow-x:auto;padding-bottom:14px;scroll-snap-type:x proximity}.im button{flex:none;scroll-snap-align:start;height:auto;min-height:0;padding:0;background:none;border-radius:12px;cursor:zoom-in}.im .cur{outline:2px solid var(--ink);outline-offset:2px}.im{padding:4px 4px 14px;margin:0 -4px}.im img{width:min(240px,62vw);height:auto;aspect-ratio:4/5;display:block;border-radius:12px}
 .shot{list-style:none;margin:0;padding:0}.shot li{display:grid;grid-template-columns:92px minmax(0,1fr);gap:16px;padding:16px 0;border-top:1px solid var(--hair)}.shot p{margin:0 0 4px}.shot p .m{display:inline-block;width:44px}.shot .ln{font-weight:500;margin-bottom:8px}.sc1{background:var(--sec2);border-radius:9999px;height:fit-content;padding:4px 0;text-align:center;font-size:13px;line-height:19.5px;font-weight:500;white-space:nowrap}
@@ -927,18 +927,19 @@ const seed0=()=>SHARE?isS()?SEED.map(({d,...p})=>({...p,date:addD(today(),d)})):
 const upPosts=()=>{if(SHARE||db.pv>=PV)return;db.posts=db.posts.filter(p=>!(p&&p.id==='p04'&&p.st!=='已發'));const v=db.pv||0;for(const {oh,ov,...n} of SEED){const p=db.posts.find(p=>p&&p.id===n.id);if(!p){if(!oh&&v<2)db.posts.push({...n})}else if(p.st!=='已發'&&(v<2&&oh&&ph(p)===oh||ov&&[].concat(ov).includes(ph(p))))Object.assign(p,{...n,date:p.date,time:p.time,st:v<2||n.img&&n.img!==p.img?n.st:p.st});else if(n.src&&!p.src)p.src=n.src}db.pv=PV};
 const seedPosts=()=>{if(!Array.isArray(db.posts)){db.posts=seed0();db.pv=PV}db.posts=db.posts.filter(p=>p&&typeof p==='object');upPosts();db.posts.forEach(p=>{p.id=/^[a-z0-9]{2,40}$/i.test(p.id)?p.id:uid();p.date=String(p.date||'')})};
 const postsBy=()=>[...db.posts].sort((a,b)=>(a.date||'9').localeCompare(b.date||'9')),dueP=()=>postsBy().filter(p=>p.st!=='已發'&&p.date&&p.date<=today()),nextP=()=>postsBy().find(p=>p.st!=='已發'&&p.date>=today()),pOf=id=>db.posts.find(p=>p.id===id);
-const IMGS=CF.imgs||'貼文圖/',SDEMO=CF.sdemo||'範例檔案/財經限動範例.';
+const IMGS=CF.imgs||'貼文圖/',SDEMO=CF.sdemo||'範例檔案/財經限動範例.',SDAY='2026/12/29';
 const pimg=(p,i)=>`${IMGS}${p.img}-${i}.png`,hasImg=p=>/^\d\d$/.test(p.img||'');
 const sUrl=(d,x)=>encodeURI(`${STORY}限動_${d}${x}`);
 const storyImg=d=>`<img data-st src="${sUrl(d,'.png')}" alt="${mdw(d)}的財經限時動態">`;
-const storyDemo=x=>x==='png'?`<img data-st src="${encodeURI(SDEMO)}png" alt="財經限時動態範例，2026/12/24">`:`<video data-st controls playsinline preload="none" poster="${encodeURI(SDEMO)}png" src="${encodeURI(SDEMO)}mp4"></video>`;
+const storyDemo=x=>x==='png'?`<img data-st src="${encodeURI(SDEMO)}png" alt="財經限時動態，${SDAY}">`:`<video data-st controls playsinline preload="none" poster="${encodeURI(SDEMO)}png" src="${encodeURI(SDEMO)}mp4"></video>`;
 
-PAGES.story=()=>{const d=V.sd=V.sd||today(),S=isS()||CLOUD,sl=S?'2026/12/24 的範例':mdw(d);
+PAGES.story=()=>{const d=V.sd=V.sd||today(),S=isS()||CLOUD;
   return`<div class="top"><h1>每日財經限動</h1>${S?'':`<div class="gp"><button class="ib" data-a="sday" data-v="-1" aria-label="前一天">${ic('back')}</button><b class="day">${mdw(d)}</b><button class="ib" data-a="sday" data-v="1" ${d>=today()?'disabled':''} aria-label="後一天">${ic('next')}</button></div>`}</div>
-  <div class="split"><div class="lf"><h2>每天早上 10:00 做好</h2><p>週一到週六自動做一支 16 秒的直式影片：台股 10:00 的指數、昨晚美股和昨晚的大事。台股休市就改放美股，兩邊都休市就不做。</p><p>影片會放在 Claude 的「每日財經限時動態」對話裡。早上 9:45 前，電腦和 Claude 要開著。</p>
-  <h2>怎麼發</h2><ol class="ol"><li>打開影片，存到手機。</li><li>發之前看過數字和文字，並確認公司允許。</li><li>用 IG 的限時動態分享。畫面上沒有帳號，夥伴也能用。</li></ol>
+  <div class="split"><div class="lf"><h2>每天自動發到你的 IG</h2><p>週一到週六做一支 12 秒的直式影片，有配樂。一個畫面放完台股 10:00 的指數和走勢、昨晚美股、市場重點，還有今晚看什麼。</p>
+  <dl class="stt"><dt>10:00</dt><dd>用台股 10:00 那一筆做好影片，逐項核對。</dd><dt>10:15</dt><dd>電腦上的 Muse 發到 IG。沒發成功，10:30 再試一次。</dd><dt>10:40</dt><dd>Claude 上 IG 看有沒有出現，沒有就通知你。</dd></dl>
+  <h2>要注意的事</h2><ul class="ul"><li>早上 9:45 到 10:45，電腦、Claude 和 Muse 都要開著。</li><li>數字對不起來就不會做，也不會發。</li><li>想換樣式或補做，跟 Claude 說一聲就好。</li></ul>
   ${S?'':`<h2>這台電腦的檔案</h2><div class="lk"><a href="${sUrl(d,'.mp4')}" target="_blank" rel="noopener">打開影片</a><a href="${sUrl(d,'.png')}" target="_blank" rel="noopener">打開圖片</a><a href="${sUrl(d,'_來源.txt')}" target="_blank" rel="noopener">看新聞來源</a><button class="l" data-a="sday" data-v="0">重新整理</button></div>`}</div>
-  <figure class="dk sy"><figcaption>${sl}</figcaption><div class="ph">${S?storyDemo('png'):storyImg(d)}</div><div class="ph">${S?storyDemo('mp4'):`<video data-st controls playsinline preload="metadata" src="${sUrl(d,'.mp4')}"></video>`}</div></figure></div>`};
+  <figure class="dk sy one"><figcaption>${S?'盤勢快報，'+SDAY+' 實際發出':mdw(d)}</figcaption><div class="ph">${S?storyDemo('mp4'):`<video data-st data-v1 controls playsinline preload="metadata" poster="${sUrl(d,'.png')}" src="${sUrl(d,'.mp4')}"></video>`}</div></figure></div>`};
 
 // ── 貼文排程
 const okU=u=>/^https:\/\/[^\s"'<>]+$/.test(u||'');
@@ -965,7 +966,7 @@ PAGES.posts=()=>{if(!db.posts.length)return`<div class="top"><h1>貼文排程</h
 function postF(v){const p=pOf(v)||{type:'圖文',st:'主題',date:today(),time:'20:30'};openD(`<form data-s="post" data-v="${p.id||''}"><h1>${p.id?'編輯貼文':'新增貼文'}</h1><div class="g"><label class="w">標題<input name="title" required autocomplete="off" value="${E(p.title)}"></label><label>日期<input type="date" name="date" value="${E(p.date)}"></label><label>時間<input type="time" name="time" value="${E(p.time)}"></label><label>類型<select name="type">${opt(['圖文','Reel','限動'],p.type)}</select></label><label>狀態<select name="st">${opt(PST,p.st)}</select></label><label class="w">文案或腳本<textarea name="text" rows="10">${E(p.text)}</textarea></label><label class="w">提醒自己<input name="note" value="${E(p.note)}" placeholder="例如：先給公司核可"></label></div>${ftH('儲存',p.id?`<button type="button" class="l d" data-a="pkill" data-v="${p.id}">刪除貼文</button>`:'')}</form>`)}
 // 圖或影片讀不到時：往前找幾天，再沒有就說明去哪裡看
 document.addEventListener('error',e=>{const t=e.target;if(!t.dataset||!('st'in t.dataset))return;if(+t.dataset.back>0){t.dataset.back--;t.dataset.day=addD(t.dataset.day,-1);t.alt=mdw(t.dataset.day)+'的財經限時動態';t.src=sUrl(t.dataset.day,'.png');return}
-  const d=document.createElement('p');d.className='m';d.textContent=t.tagName==='VIDEO'?'':t.dataset.back!=null?'最近幾天還沒有限動。每天早上 10:00 做好。':'這一天沒有限動。可能是休市，或早上電腦沒有開著。';const b=t.closest('.ph');if(b)b.classList.add(d.textContent?'no':'gone');t.replaceWith(d)},true);
+  const d=document.createElement('p');d.className='m';d.textContent=t.tagName==='VIDEO'&&!('v1'in t.dataset)?'':t.dataset.back!=null?'最近幾天還沒有限動。每天早上 10:00 做好。':'這一天沒有限動。可能是休市，或早上電腦沒有開著。';const b=t.closest('.ph');if(b)b.classList.add(d.textContent?'no':'gone');t.replaceWith(d)},true);
 
 // ── 今天、行事曆
 // App 會換掉這幾個，接上 Google 行事曆：Google 的行程、月曆上方的按鈕、連動狀態、續保頁的按鈕
@@ -1997,7 +1998,7 @@ const GD=[
   ['roster','匯入 Excel 名單','範例名單已經放好，按「讀取」先看結果再匯入。看不懂的欄位會告訴你是哪一列。',()=>{at0({page:'travel'});rosterF();fillT('roster')}],
   ['tmsg','出國提醒訊息','出發前提醒客人投保，按「已經投保了」就不再提醒。',()=>{at0({page:'travel'});B.tmsg(cN('黃淑芬').trips[0].id)}]]],
  ['社群',[
-  ...(CF.spage?[['story','每日財經限動','有範例圖和 16 秒影片，畫面上沒有 IG 帳號。',()=>at0({page:'story'})]]:[]),
+  ...(CF.spage?[['story','每日財經限動','現在每天在發的格式，12 秒。放的是 12 月 29 日實際發出的那一支，畫面上沒有 IG 帳號。',()=>at0({page:'story'})]]:[]),
   ['posts','貼文排程',(SHARE?'日期、文案、提醒都在一起':'圖、文案、來源都在一起')+'，發完按「標記已發」。',()=>at0({page:'posts',pid:postsBy().find(hasImg)?.id||null})],
   ['reel','Reels 拍攝腳本','地點、穿著、道具、分鏡、台詞和字卡，可以整份複製。',()=>at0({page:'posts',pid:postsBy().find(p=>p.reel)?.id||null})],
   ['cut','自動剪片','按「放入範例素材」就能看剪出來的樣子，不用先準備影片。',()=>at0({page:'cut'})],
